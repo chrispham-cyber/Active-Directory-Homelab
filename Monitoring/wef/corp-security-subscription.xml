@@ -1,0 +1,80 @@
+<Subscription xmlns="http://schemas.microsoft.com/2006/03/windows/events/subscription">
+  <!--
+    Source-initiated WEF subscription for the corp.local lab.
+    Collector (WEC) : MGMT01.corp.local
+    Transport       : HTTP/5985 with Kerberos (source-initiated; clients push)
+    Install on WEC  : wecutil cs corp-security-subscription.xml
+    Clients are pointed at this WEC via the BL-WEF-Subscription GPO
+    (SubscriptionManager = Server=http://MGMT01.corp.local:5985/wsman/SubscriptionManager/WEC,Refresh=60).
+    Events land in the ForwardedEvents log on MGMT01, where the Wazuh agent reads them.
+  -->
+  <SubscriptionId>CORP-Security-Telemetry</SubscriptionId>
+  <SubscriptionType>SourceInitiated</SubscriptionType>
+  <Description>Auth, account/group management, PowerShell, and Sysmon from all corp.local hosts</Description>
+  <Enabled>true</Enabled>
+  <Uri>http://schemas.microsoft.com/wbem/wsman/1/windows/EventLog</Uri>
+  <ConfigurationMode>Custom</ConfigurationMode>
+
+  <Delivery Mode="Push">
+    <Batching>
+      <MaxItems>50</MaxItems>
+      <MaxLatencyTime>30000</MaxLatencyTime>
+    </Batching>
+    <PushSettings>
+      <Heartbeat Interval="60000"/>
+    </PushSettings>
+  </Delivery>
+
+  <!-- Collect from the security-relevant channels with targeted XPath filters. -->
+  <Query>
+    <![CDATA[
+      <QueryList>
+        <!-- Authentication + account/group management + log clearing (Security) -->
+        <Query Id="0" Path="Security">
+          <Select Path="Security">
+            *[System[(EventID=4624 or EventID=4625 or EventID=4634 or EventID=4647
+                   or EventID=4648 or EventID=4672 or EventID=4768 or EventID=4769
+                   or EventID=4771 or EventID=4776
+                   or EventID=4720 or EventID=4722 or EventID=4723 or EventID=4724
+                   or EventID=4725 or EventID=4726 or EventID=4738
+                   or EventID=4728 or EventID=4729 or EventID=4732 or EventID=4733
+                   or EventID=4756 or EventID=4757
+                   or EventID=4740 or EventID=4767
+                   or EventID=4698 or EventID=4699
+                   or EventID=1102)]]
+          </Select>
+        </Query>
+        <!-- Directory service changes (GPO/object changes) -->
+        <Query Id="1" Path="Security">
+          <Select Path="Security">*[System[(EventID=5136 or EventID=5137 or EventID=5141)]]</Select>
+        </Query>
+        <!-- PowerShell script-block + module logging -->
+        <Query Id="2" Path="Microsoft-Windows-PowerShell/Operational">
+          <Select Path="Microsoft-Windows-PowerShell/Operational">*[System[(EventID=4103 or EventID=4104)]]</Select>
+        </Query>
+        <Query Id="3" Path="Windows PowerShell">
+          <Select Path="Windows PowerShell">*[System[(EventID=400 or EventID=800)]]</Select>
+        </Query>
+        <!-- Sysmon (all) -->
+        <Query Id="4" Path="Microsoft-Windows-Sysmon/Operational">
+          <Select Path="Microsoft-Windows-Sysmon/Operational">*</Select>
+        </Query>
+        <!-- Defender detections + service-control + audit-log tampering -->
+        <Query Id="5" Path="Microsoft-Windows-Windows Defender/Operational">
+          <Select Path="Microsoft-Windows-Windows Defender/Operational">*[System[(EventID=1116 or EventID=1117 or EventID=5001 or EventID=5010)]]</Select>
+        </Query>
+        <Query Id="6" Path="System">
+          <Select Path="System">*[System[(EventID=7045 or EventID=104)]]</Select>
+        </Query>
+      </QueryList>
+    ]]>
+  </Query>
+
+  <ReadExistingEvents>false</ReadExistingEvents>
+  <TransportName>HTTP</TransportName>
+  <ContentFormat>RenderedText</ContentFormat>
+  <Locale Language="en-US"/>
+  <LogFile>ForwardedEvents</LogFile>
+  <!-- Domain Computers may forward; restrict further in production via a dedicated group -->
+  <AllowedSourceDomainComputers>O:NSG:NSD:(A;;GA;;;DC)</AllowedSourceDomainComputers>
+</Subscription>

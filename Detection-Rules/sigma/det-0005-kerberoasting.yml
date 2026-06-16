@@ -1,0 +1,38 @@
+title: Kerberoasting - RC4 Service Ticket Requested for an SPN Account
+id: a1f0c001-0005-4a05-9b05-0d1e2f3a0005
+status: experimental
+description: >
+  Detects Kerberos service ticket requests (4769) using RC4-HMAC encryption (0x17) with the
+  forwardable/renewable ticket options attackers use, excluding krbtgt and machine accounts.
+  RC4 service tickets are crackable offline - the core of Kerberoasting (DET-0005).
+references:
+  - ../README.md  # DET-0005
+  - ../../Attack-Simulations/02-kerberoasting.md
+author: AD Enterprise Homelab
+date: 2026/06/16
+tags:
+  - attack.credential-access
+  - attack.t1558.003
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4769
+    TicketEncryptionType: '0x17'      # RC4-HMAC
+    TicketOptions: '0x40810000'
+  filter_machines:
+    ServiceName|endswith: '$'         # exclude computer accounts
+  filter_krbtgt:
+    ServiceName: 'krbtgt'
+  filter_status:
+    Status: '0x0'                      # successful issuance
+  condition: selection and filter_status and not (filter_machines or filter_krbtgt)
+fields:
+  - TargetUserName        # requesting account
+  - ServiceName           # targeted SPN account
+  - TicketEncryptionType
+  - IpAddress
+falsepositives:
+  - Legacy applications that genuinely only support RC4 (should be remediated to AES)
+level: high

@@ -1,0 +1,37 @@
+title: Tier Violation - High-Tier Admin Logon on a Lower-Tier Host
+id: a1f0c001-0017-4a17-9b17-0d1e2f3a0017
+status: experimental
+description: >
+  Detects a Tier 0 / Tier 1 privileged account logging on (4624) to a lower-tier host, which the
+  tiered admin model forbids via Deny-logon URA. Any occurrence is a misconfiguration or an attack
+  (DET-0017). Requires asset->tier and account->tier enrichment (host OU / group membership).
+references:
+  - ../README.md  # DET-0017
+  - ../../Architecture/06-tiered-admin-model.md
+author: AD Enterprise Homelab
+date: 2026/06/16
+tags:
+  - attack.lateral-movement
+  - attack.privilege-escalation
+  - attack.t1078.002
+logsource:
+  product: windows
+  service: security
+detection:
+  logon:
+    EventID: 4624
+  # Enrichment fields added by the pipeline: src_account_tier, dest_host_tier
+  tier_violation:
+    src_account_tier: 0
+    dest_host_tier:
+      - 1
+      - 2
+  condition: logon and tier_violation
+fields:
+  - TargetUserName
+  - Computer
+  - LogonType
+  - IpAddress
+falsepositives:
+  - None expected once tiering is enforced; investigate every hit
+level: critical

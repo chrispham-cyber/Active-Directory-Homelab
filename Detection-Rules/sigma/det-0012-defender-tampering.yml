@@ -1,0 +1,42 @@
+title: Defense Evasion - Microsoft Defender Disabled or Tampered
+id: a1f0c001-0012-4a12-9b12-0d1e2f3a0012
+status: experimental
+description: >
+  Detects Defender real-time protection being disabled (5001), AV disabled (5010), or exclusions
+  added via Add-MpPreference / Set-MpPreference in script-block logs (DET-0012).
+references:
+  - ../README.md  # DET-0012
+author: AD Enterprise Homelab
+date: 2026/06/16
+tags:
+  - attack.defense-evasion
+  - attack.t1562.001
+logsource:
+  product: windows
+  service: windefend
+detection:
+  defender_events:
+    EventID:
+      - 5001    # real-time protection disabled
+      - 5010    # scanning for malware disabled
+  condition: defender_events
+fields:
+  - Computer
+falsepositives:
+  - Authorized maintenance window with AV temporarily disabled (should be ticketed)
+level: high
+---
+title: Defense Evasion - Defender Exclusion Added via PowerShell
+id: a1f0c001-0012-4a12-9b12-0d1e2f3a012b
+logsource:
+  product: windows
+  service: powershell
+detection:
+  selection:
+    EventID: 4104
+    ScriptBlockText|contains:
+      - 'Add-MpPreference -ExclusionPath'
+      - 'Add-MpPreference -ExclusionProcess'
+      - 'Set-MpPreference -DisableRealtimeMonitoring'
+  condition: selection
+level: high

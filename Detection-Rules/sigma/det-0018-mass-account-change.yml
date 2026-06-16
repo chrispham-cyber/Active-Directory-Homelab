@@ -1,0 +1,31 @@
+title: Mass Account Creation or Deletion
+id: a1f0c001-0018-4a18-9b18-0d1e2f3a0018
+status: experimental
+description: >
+  Detects bulk account creation (4720) or deletion (4726) by a single actor within 10 minutes -
+  either unsanctioned mass provisioning/persistence or destructive offboarding abuse (DET-0018).
+references:
+  - ../README.md  # DET-0018
+author: AD Enterprise Homelab
+date: 2026/06/16
+tags:
+  - attack.persistence
+  - attack.impact
+  - attack.t1136.002
+  - attack.t1531
+logsource:
+  product: windows
+  service: security
+detection:
+  creation:
+    EventID: 4720
+  deletion:
+    EventID: 4726
+  timeframe: 10m
+  condition: (creation | count() by SubjectUserName > 5) or (deletion | count() by SubjectUserName > 5)
+fields:
+  - SubjectUserName
+  - TargetUserName
+falsepositives:
+  - Sanctioned bulk HR onboarding/offboarding automation (baseline the service account that runs it)
+level: medium

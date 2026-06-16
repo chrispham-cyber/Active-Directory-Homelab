@@ -1,0 +1,185 @@
+<!--
+  corp.local lab - Wazuh custom detection rules (compiled from ../sigma/).
+  File: /var/ossec/etc/rules/local_rules.xml   |  Reload: systemctl restart wazuh-manager
+  Test: /var/ossec/bin/wazuh-logtest
+  Rule IDs are in the 100001-100019 range and map to DET-0001..DET-0018 (catalog in ../README.md);
+  DET-0009 spans two sub-rules (100009 named-pipe, 100010 service-install).
+  Windows events arrive via the windows_eventchannel decoder; fields are win.system.* / win.eventdata.*.
+-->
+<group name="corp_lab,windows,attack,">
+
+  <!-- DET-0001  Brute force: many 4625 for one account in 5 min  (T1110) -->
+  <rule id="100001" level="10" frequency="10" timeframe="300">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4625$</field>
+    <same_field>win.eventdata.targetUserName</same_field>
+    <description>DET-0001 Brute force: 10+ failed logons for $(win.eventdata.targetUserName) in 5m</description>
+    <mitre><id>T1110</id></mitre>
+  </rule>
+
+  <!-- DET-0002  Password spraying: one source, many accounts  (T1110.003) -->
+  <rule id="100002" level="12" frequency="10" timeframe="900">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4625$|^4771$</field>
+    <same_source_ip />
+    <different_field>win.eventdata.targetUserName</different_field>
+    <description>DET-0002 Password spraying: 10+ accounts failed from $(win.eventdata.ipAddress) in 15m</description>
+    <mitre><id>T1110.003</id></mitre>
+  </rule>
+
+  <!-- DET-0003  Brute-force success: 4624 after a burst of 4625 -->
+  <rule id="100003" level="12">
+    <if_matched_sid>100001</if_matched_sid>
+    <field name="win.system.eventID">^4624$</field>
+    <same_field>win.eventdata.targetUserName</same_field>
+    <description>DET-0003 Successful logon for $(win.eventdata.targetUserName) after brute-force burst</description>
+    <mitre><id>T1110</id></mitre>
+  </rule>
+
+  <!-- DET-0004  Mass account lockout  (4740) -->
+  <rule id="100004" level="10" frequency="5" timeframe="600">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4740$</field>
+    <description>DET-0004 Mass account lockout: 5+ lockouts in 10m</description>
+    <mitre><id>T1110</id></mitre>
+  </rule>
+
+  <!-- DET-0005  Kerberoasting: RC4 TGS (0x17) for an SPN  (T1558.003) -->
+  <rule id="100005" level="12">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4769$</field>
+    <field name="win.eventdata.ticketEncryptionType">^0x17$</field>
+    <field name="win.eventdata.ticketOptions">^0x40810000$</field>
+    <field name="win.eventdata.serviceName" negate="yes">\$$|krbtgt</field>
+    <description>DET-0005 Kerberoasting: RC4 service ticket for $(win.eventdata.serviceName) by $(win.eventdata.targetUserName)</description>
+    <mitre><id>T1558.003</id></mitre>
+  </rule>
+
+  <!-- DET-0006  AS-REP roasting: 4768 PreAuthType 0  (T1558.004) -->
+  <rule id="100006" level="12">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4768$</field>
+    <field name="win.eventdata.preAuthType">^0$</field>
+    <field name="win.eventdata.targetUserName" negate="yes">\$$</field>
+    <description>DET-0006 AS-REP roasting: pre-auth-less TGT for $(win.eventdata.targetUserName)</description>
+    <mitre><id>T1558.004</id></mitre>
+  </rule>
+
+  <!-- DET-0007  Privileged group membership change  (T1098) -->
+  <rule id="100007" level="12">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4728$|^4732$|^4756$</field>
+    <field name="win.eventdata.targetUserName">Domain Admins|Enterprise Admins|Schema Admins|Administrators|Account Operators|Server Operators|Backup Operators|GG-T1-ServerAdmins</field>
+    <description>DET-0007 $(win.eventdata.memberName) added to privileged group $(win.eventdata.targetUserName)</description>
+    <mitre><id>T1098</id></mitre>
+  </rule>
+
+  <!-- DET-0008  New account elevated to Domain Admin  (correlation) -->
+  <rule id="100008" level="13">
+    <if_matched_sid>100007</if_matched_sid>
+    <field name="win.eventdata.targetUserName">Domain Admins|Enterprise Admins</field>
+    <description>DET-0008 New/elevated Tier 0 admin: $(win.eventdata.memberName) -> $(win.eventdata.targetUserName)</description>
+    <mitre><id>T1078.002</id></mitre>
+  </rule>
+
+  <!-- DET-0009a  Lateral movement: PsExec named pipe (Sysmon 17/18) -->
+  <rule id="100009" level="12">
+    <if_group>sysmon</if_group>
+    <field name="win.system.eventID">^17$|^18$</field>
+    <field name="win.eventdata.pipeName">\\\\PSEXESVC|\\\\paexec|\\\\remcom|\\\\csexecsvc</field>
+    <description>DET-0009 Lateral movement: PsExec-style named pipe on $(win.system.computer)</description>
+    <mitre><id>T1021.002</id><id>T1569.002</id></mitre>
+  </rule>
+  <!-- DET-0009b  Suspicious new service install (7045) -->
+  <rule id="100010" level="10">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^7045$</field>
+    <field name="win.eventdata.imagePath">\\Temp\\|\\Users\\|powershell|cmd.exe /c|^\\\\</field>
+    <description>DET-0009 Suspicious service install: $(win.eventdata.serviceName) -> $(win.eventdata.imagePath)</description>
+    <mitre><id>T1543.003</id></mitre>
+  </rule>
+
+  <!-- DET-0010  LSASS credential access (Sysmon 10)  (T1003.001) -->
+  <rule id="100011" level="14">
+    <if_group>sysmon</if_group>
+    <field name="win.system.eventID">^10$</field>
+    <field name="win.eventdata.targetImage">\\lsass.exe$</field>
+    <field name="win.eventdata.grantedAccess">0x1010|0x1410|0x1438|0x143a|0x1fffff</field>
+    <field name="win.eventdata.sourceImage" negate="yes">\\wininit.exe$|\\MsMpEng.exe$|\\csrss.exe$</field>
+    <description>DET-0010 LSASS memory read by $(win.eventdata.sourceImage) on $(win.system.computer)</description>
+    <mitre><id>T1003.001</id></mitre>
+  </rule>
+
+  <!-- DET-0011  Suspicious PowerShell (4104)  (T1059.001) -->
+  <rule id="100012" level="12">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4104$</field>
+    <field name="win.eventdata.scriptBlockText">-enc |-EncodedCommand|FromBase64String|IEX\(|Invoke-Expression|DownloadString|DownloadFile|Net.WebClient|-nop -w hidden|Add-MpPreference</field>
+    <description>DET-0011 Suspicious PowerShell script block on $(win.system.computer)</description>
+    <mitre><id>T1059.001</id></mitre>
+  </rule>
+
+  <!-- DET-0012  Defender disabled/tampered -->
+  <rule id="100013" level="12">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^5001$|^5010$</field>
+    <description>DET-0012 Microsoft Defender protection disabled on $(win.system.computer)</description>
+    <mitre><id>T1562.001</id></mitre>
+  </rule>
+
+  <!-- DET-0013  Security/audit log cleared (1102 / 104) -->
+  <rule id="100014" level="12">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^1102$|^104$</field>
+    <description>DET-0013 Event log cleared on $(win.system.computer) by $(win.eventdata.subjectUserName)</description>
+    <mitre><id>T1070.001</id></mitre>
+  </rule>
+
+  <!-- DET-0014  Persistence: Run key / scheduled task -->
+  <rule id="100015" level="10">
+    <if_group>sysmon</if_group>
+    <field name="win.system.eventID">^13$</field>
+    <field name="win.eventdata.targetObject">\\CurrentVersion\\Run</field>
+    <field name="win.eventdata.details">\\Temp\\|\\Users\\Public\\|powershell|\.ps1|mshta|rundll32</field>
+    <description>DET-0014 Persistence via Run key on $(win.system.computer): $(win.eventdata.details)</description>
+    <mitre><id>T1547.001</id></mitre>
+  </rule>
+
+  <!-- DET-0015  GPO created/modified (5136/5137) -->
+  <rule id="100016" level="12">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^5136$|^5137$</field>
+    <field name="win.eventdata.objectClass">groupPolicyContainer</field>
+    <description>DET-0015 GPO change by $(win.eventdata.subjectUserName): $(win.eventdata.objectDN)</description>
+    <mitre><id>T1484.001</id></mitre>
+  </rule>
+
+  <!-- DET-0016  AD recon (SharpHound/BloodHound) -->
+  <rule id="100017" level="10">
+    <if_group>sysmon</if_group>
+    <field name="win.system.eventID">^1$</field>
+    <field name="win.eventdata.commandLine">nltest /domain_trusts|net group "Domain Admins"|Invoke-BloodHound|SharpHound|Get-DomainUser</field>
+    <description>DET-0016 AD reconnaissance command on $(win.system.computer)</description>
+    <mitre><id>T1087.002</id><id>T1069.002</id><id>T1482</id></mitre>
+  </rule>
+
+  <!-- DET-0017  Tier violation (requires tier enrichment via CDB list of T0 accounts) -->
+  <rule id="100018" level="14">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4624$</field>
+    <list field="win.eventdata.targetUserName" lookup="match_key">etc/lists/tier0-accounts</list>
+    <field name="win.eventdata.logonType">^2$|^10$</field>
+    <description>DET-0017 Possible tier violation: Tier 0 account $(win.eventdata.targetUserName) interactive logon on $(win.system.computer)</description>
+    <mitre><id>T1078.002</id></mitre>
+  </rule>
+
+  <!-- DET-0018  Mass account creation/deletion -->
+  <rule id="100019" level="11" frequency="5" timeframe="600">
+    <if_group>windows</if_group>
+    <field name="win.system.eventID">^4720$|^4726$</field>
+    <same_field>win.eventdata.subjectUserName</same_field>
+    <description>DET-0018 Mass account creation/deletion by $(win.eventdata.subjectUserName): 5+ in 10m</description>
+    <mitre><id>T1136.002</id><id>T1531</id></mitre>
+  </rule>
+
+</group>

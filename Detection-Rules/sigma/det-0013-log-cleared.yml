@@ -1,0 +1,38 @@
+title: Defense Evasion - Security/Audit Log Cleared
+id: a1f0c001-0013-4a13-9b13-0d1e2f3a0013
+status: experimental
+description: >
+  Detects clearing of the Windows event logs - Security log cleared (1102) or any log cleared
+  (System 104). Almost never legitimate; classic anti-forensics (DET-0013). The centralized copy
+  on the SIEM survives, which is the point of forwarding.
+references:
+  - ../README.md  # DET-0013
+author: AD Enterprise Homelab
+date: 2026/06/16
+tags:
+  - attack.defense-evasion
+  - attack.t1070.001
+logsource:
+  product: windows
+  service: security
+detection:
+  security_log_cleared:
+    EventID: 1102
+  condition: security_log_cleared
+fields:
+  - SubjectUserName
+  - Computer
+falsepositives:
+  - Sanctioned log maintenance (rare; should be ticketed and from a known admin)
+level: high
+---
+title: Defense Evasion - Event Log Cleared (System)
+id: a1f0c001-0013-4a13-9b13-0d1e2f3a013b
+logsource:
+  product: windows
+  service: system
+detection:
+  selection:
+    EventID: 104
+  condition: selection
+level: high

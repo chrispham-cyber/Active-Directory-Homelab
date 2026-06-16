@@ -1,0 +1,43 @@
+title: Suspicious PowerShell - Encoded Command / Download Cradle
+id: a1f0c001-0011-4a11-9b11-0d1e2f3a0011
+status: experimental
+description: >
+  Detects PowerShell script-block logs (4104) or command lines containing encoding, in-memory
+  execution, or download-cradle indicators commonly used by attackers (DET-0011).
+references:
+  - ../README.md  # DET-0011
+  - ../../Attack-Simulations/04-lateral-movement.md
+author: AD Enterprise Homelab
+date: 2026/06/16
+tags:
+  - attack.execution
+  - attack.defense-evasion
+  - attack.t1059.001
+logsource:
+  product: windows
+  service: powershell
+  definition: 'Microsoft-Windows-PowerShell/Operational, Script Block Logging (4104) enabled'
+detection:
+  selection:
+    EventID: 4104
+  keywords:
+    ScriptBlockText|contains:
+      - '-enc '
+      - '-EncodedCommand'
+      - 'FromBase64String'
+      - 'IEX('
+      - 'Invoke-Expression'
+      - 'DownloadString'
+      - 'DownloadFile'
+      - 'Net.WebClient'
+      - 'Reflection.Assembly'
+      - '-nop -w hidden'
+      - 'Add-MpPreference'
+  condition: selection and keywords
+fields:
+  - ScriptBlockText
+  - Computer
+  - UserId
+falsepositives:
+  - Admin automation that legitimately uses base64 or web downloads (baseline by script path/user)
+level: high

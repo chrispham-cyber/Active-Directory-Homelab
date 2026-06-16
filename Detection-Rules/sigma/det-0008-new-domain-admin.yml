@@ -1,0 +1,34 @@
+title: New or Newly-Elevated Domain Admin
+id: a1f0c001-0008-4a08-9b08-0d1e2f3a0008
+status: experimental
+description: >
+  Account creation (4720) correlated with addition to a Tier 0 group (4728 -> Domain/Enterprise
+  Admins) within a short window - attacker account-based persistence/escalation (DET-0008).
+references:
+  - ../README.md  # DET-0008
+author: AD Enterprise Homelab
+date: 2026/06/16
+tags:
+  - attack.persistence
+  - attack.t1136.002
+  - attack.t1078.002
+logsource:
+  product: windows
+  service: security
+detection:
+  create:
+    EventID: 4720
+  elevate:
+    EventID: 4728
+    TargetUserName:
+      - 'Domain Admins'
+      - 'Enterprise Admins'
+  timeframe: 60m
+  condition: create followed_by elevate
+fields:
+  - MemberName
+  - SubjectUserName
+  - TargetUserName
+falsepositives:
+  - Legitimate provisioning of a new admin (should be ticketed)
+level: high

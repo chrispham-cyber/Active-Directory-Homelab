@@ -1,0 +1,51 @@
+title: Active Directory Reconnaissance - SharpHound / BloodHound Collection
+id: a1f0c001-0016-4a16-9b16-0d1e2f3a0016
+status: experimental
+description: >
+  Detects AD recon: known enumeration commands (nltest, net group Domain Admins) via process
+  creation, and a high volume of directory object access (4662) by a single principal - the loud
+  SharpHound collection signature (DET-0016).
+references:
+  - ../README.md  # DET-0016
+  - ../../Attack-Simulations/06-bloodhound-analysis.md
+author: AD Enterprise Homelab
+date: 2026/06/16
+tags:
+  - attack.discovery
+  - attack.t1087.002
+  - attack.t1069.002
+  - attack.t1482
+logsource:
+  product: windows
+  service: sysmon
+detection:
+  recon_cmd:
+    EventID: 1
+    CommandLine|contains:
+      - 'nltest /domain_trusts'
+      - 'net group "Domain Admins" /domain'
+      - 'net group "Enterprise Admins" /domain'
+      - 'Get-NetUser'
+      - 'Get-DomainUser'
+      - 'Invoke-BloodHound'
+      - 'SharpHound'
+  condition: recon_cmd
+fields:
+  - CommandLine
+  - User
+  - Computer
+falsepositives:
+  - Administrative inventory/audit tooling (baseline known sources)
+level: medium
+---
+title: AD Reconnaissance - High-Volume Directory Object Access
+id: a1f0c001-0016-4a16-9b16-0d1e2f3a016b
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4662
+  timeframe: 5m
+  condition: selection | count() by SubjectUserName > 200
+level: medium

@@ -1,0 +1,104 @@
+/* ============================================================================
+   corp.local lab - Splunk detections (compiled from ../sigma/)
+   Assumes Splunk Add-on for Windows (TA-windows) + Sysmon TA, data in index=win.
+   Save each as a scheduled/correlation search. IDs map to DET-XXXX in ../README.md.
+   ============================================================================ */
+
+/* DET-0001  Brute force: many 4625 for one account (T1110) */
+index=win source="WinEventLog:Security" EventCode=4625
+| bin _time span=5m
+| stats count by _time, Account_Name, src_ip
+| where count > 10
+
+/* DET-0002  Password spraying: one source, many accounts (T1110.003) */
+index=win source="WinEventLog:Security" (EventCode=4625 OR EventCode=4771)
+| bin _time span=15m
+| stats dc(Account_Name) AS distinct_accounts values(Account_Name) AS accounts by _time, src_ip
+| where distinct_accounts > 10
+
+/* DET-0003  Brute-force success: failures then a success (T1110) */
+index=win source="WinEventLog:Security" (EventCode=4625 OR EventCode=4624)
+| transaction Account_Name maxspan=10m
+| where eventcount > 8 AND mvcount(eval(if(EventCode=4624,1,null()))) >= 1
+
+/* DET-0004  Mass account lockout (4740) */
+index=win source="WinEventLog:Security" EventCode=4740
+| bin _time span=10m
+| stats count values(Account_Name) AS locked_accounts by _time, Caller_Computer_Name
+| where count > 5
+
+/* DET-0005  Kerberoasting: RC4 TGS for SPN (T1558.003) */
+index=win source="WinEventLog:Security" EventCode=4769 Ticket_Encryption_Type=0x17 Ticket_Options=0x40810000
+  Service_Name!="krbtgt" NOT Service_Name="*$"
+| table _time, Account_Name, Service_Name, Ticket_Encryption_Type, src_ip
+
+/* DET-0006  AS-REP roasting: 4768 PreAuthType 0 (T1558.004) */
+index=win source="WinEventLog:Security" EventCode=4768 Pre_Authentication_Type=0 NOT Account_Name="*$"
+| table _time, Account_Name, src_ip, Ticket_Encryption_Type
+
+/* DET-0007  Privileged group membership change (T1098) */
+index=win source="WinEventLog:Security" (EventCode=4728 OR EventCode=4732 OR EventCode=4756)
+  Group_Name IN ("Domain Admins","Enterprise Admins","Schema Admins","Administrators",
+                 "Account Operators","Server Operators","Backup Operators","GG-T1-ServerAdmins")
+| table _time, Group_Name, Member_Name, Account_Name
+
+/* DET-0008  New account elevated to Domain Admin (T1078.002) */
+index=win source="WinEventLog:Security" (EventCode=4720 OR (EventCode=4728 Group_Name IN ("Domain Admins","Enterprise Admins")))
+| transaction Member_Name maxspan=60m
+| search EventCode=4720 EventCode=4728
+
+/* DET-0009  Lateral movement: PsExec pipe / suspicious service (T1021.002/T1569.002) */
+(index=win sourcetype="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode IN (17,18)
+   PipeName IN ("\\PSEXESVC*","\\paexec*","\\remcom*","\\csexecsvc*"))
+OR (index=win source="WinEventLog:System" EventCode=7045
+   Service_File_Name IN ("*\\Temp\\*","*\\Users\\*","*powershell*","*cmd.exe /c*","\\\\*"))
+| table _time, host, PipeName, Service_Name, Service_File_Name, Image
+
+/* DET-0010  LSASS credential access (T1003.001) */
+index=win sourcetype="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=10 TargetImage="*\\lsass.exe"
+  GrantedAccess IN ("0x1010","0x1410","0x1438","0x143a","0x1fffff")
+  NOT SourceImage IN ("*\\wininit.exe","*\\MsMpEng.exe","*\\csrss.exe")
+| table _time, host, SourceImage, GrantedAccess
+
+/* DET-0011  Suspicious PowerShell (T1059.001) */
+index=win source="WinEventLog:Microsoft-Windows-PowerShell/Operational" EventCode=4104
+  ScriptBlockText IN ("*-enc *","*-EncodedCommand*","*FromBase64String*","*IEX(*","*Invoke-Expression*",
+                      "*DownloadString*","*DownloadFile*","*Net.WebClient*","*-nop -w hidden*","*Add-MpPreference*")
+| table _time, host, UserID, ScriptBlockText
+
+/* DET-0012  Defender disabled/tampered (T1562.001) */
+index=win source="WinEventLog:Microsoft-Windows-Windows Defender/Operational" (EventCode=5001 OR EventCode=5010)
+| table _time, host, EventCode
+
+/* DET-0013  Security/audit log cleared (T1070.001) */
+index=win (EventCode=1102 OR (source="WinEventLog:System" EventCode=104))
+| table _time, host, Account_Name, EventCode
+
+/* DET-0014  Persistence: Run key / scheduled task (T1547.001/T1053.005) */
+(index=win sourcetype="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=13
+   TargetObject="*\\CurrentVersion\\Run*"
+   Details IN ("*\\Temp\\*","*\\Users\\Public\\*","*powershell*","*.ps1*","*mshta*","*rundll32*"))
+OR (index=win source="WinEventLog:Security" EventCode=4698)
+| table _time, host, TargetObject, Details, Task_Name
+
+/* DET-0015  GPO created/modified (T1484.001) */
+index=win source="WinEventLog:Security" (EventCode=5136 OR EventCode=5137) Object_Class=groupPolicyContainer
+| table _time, Account_Name, Object_DN, Attribute_LDAP_Display_Name, Attribute_Value
+
+/* DET-0016  AD recon - SharpHound/BloodHound (T1087/T1069/T1482) */
+index=win sourcetype="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
+  CommandLine IN ("*nltest /domain_trusts*","*net group \"Domain Admins\"*","*Invoke-BloodHound*","*SharpHound*","*Get-DomainUser*")
+| table _time, host, User, CommandLine
+
+/* DET-0017  Tier violation - Tier 0 admin on lower-tier host (T1078.002) */
+index=win source="WinEventLog:Security" EventCode=4624 LogonType IN (2,10)
+| lookup tier0_accounts.csv account AS Account_Name OUTPUT tier
+| lookup asset_tier.csv host OUTPUT host_tier
+| where tier="0" AND host_tier!="0"
+| table _time, Account_Name, host, LogonType, src_ip
+
+/* DET-0018  Mass account creation/deletion (T1136/T1531) */
+index=win source="WinEventLog:Security" (EventCode=4720 OR EventCode=4726)
+| bin _time span=10m
+| stats count by _time, Account_Name AS actor, EventCode
+| where count > 5

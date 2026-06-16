@@ -1,0 +1,31 @@
+title: AS-REP Roasting - TGT Requested Without Pre-Authentication
+id: a1f0c001-0006-4a06-9b06-0d1e2f3a0006
+status: experimental
+description: >
+  Detects Kerberos AS-REQ (4768) with PreAuthType 0 (no pre-authentication). Only accounts flagged
+  "Do not require Kerberos preauth" allow this; the AS-REP contains an offline-crackable blob (DET-0006).
+references:
+  - ../README.md  # DET-0006
+  - ../../Attack-Simulations/03-asrep-roasting.md
+author: AD Enterprise Homelab
+date: 2026/06/16
+tags:
+  - attack.credential-access
+  - attack.t1558.004
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4768
+    PreAuthType: '0'
+  filter_machines:
+    TargetUserName|endswith: '$'
+  condition: selection and not filter_machines
+fields:
+  - TargetUserName
+  - IpAddress
+  - TicketEncryptionType
+falsepositives:
+  - Rare legacy account legitimately configured without pre-auth (should be remediated)
+level: high

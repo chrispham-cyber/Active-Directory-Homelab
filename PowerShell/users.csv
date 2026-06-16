@@ -1,0 +1,28 @@
+FirstName,LastName,SamAccountName,Department,Title,OU,RoleGroup,Manager
+Margaret,Chen,mchen,Executives,Chief Executive Officer,Executives,GG-Executives,
+David,Okafor,dokafor,Executives,Chief Financial Officer,Executives,GG-Executives,mchen
+Sarah,Lindqvist,slindqvist,Executives,Chief Operating Officer,Executives,GG-Executives,mchen
+John,Smith,jsmith,Finance,Financial Analyst,Finance,GG-Finance-Users,rkim
+Emily,Davis,edavis,Finance,Senior Accountant,Finance,GG-Finance-Users,rkim
+Robert,Kim,rkim,Finance,Financial Controller,Finance,GG-Finance-Users,dokafor
+Lisa,Wang,lwang,Finance,Accounts Payable Specialist,Finance,GG-Finance-Users,rkim
+Carlos,Mendez,cmendez,Finance,Treasury Analyst,Finance,GG-Finance-Users,rkim
+Priya,Patel,ppatel,Finance,Payroll Specialist,Finance,GG-Finance-Users,rkim
+Angela,Brooks,abrooks,HR,HR Director,HR,GG-HR-Users,slindqvist
+Tom,Nguyen,tnguyen,HR,HR Generalist,HR,GG-HR-Users,abrooks
+Rachel,Green,rgreen,HR,Recruiter,HR,GG-HR-Users,abrooks
+Kevin,Park,kpark,HR,Benefits Administrator,HR,GG-HR-Users,abrooks
+Michael,Torres,mtorres,IT,IT Manager,IT,GG-IT-Staff,slindqvist
+Jessica,Liu,jliu,IT,Systems Engineer,IT,GG-IT-Staff,mtorres
+Brian,Foster,bfoster,IT,Network Engineer,IT,GG-IT-Staff,mtorres
+Nadia,Hassan,nhassan,IT,Database Administrator,IT,GG-IT-Staff,mtorres
+Jordan,Legacy,jlegacy,IT,Legacy App Service Owner,IT,GG-IT-Staff,mtorres
+Alex,Johnson,ajohnson,Developers,Senior Software Developer,Developers,GG-Developers,mtorres
+Sofia,Rossi,srossi,Developers,Backend Developer,Developers,GG-Developers,ajohnson
+Daniel,Cohen,dcohen,Developers,Frontend Developer,Developers,GG-Developers,ajohnson
+Grace,Lee,glee,Developers,DevOps Engineer,Developers,GG-Developers,ajohnson
+Omar,Farouk,ofarouk,Developers,QA Engineer,Developers,GG-Developers,ajohnson
+Ashley,Reed,areed,HelpDesk,Helpdesk Lead,HelpDesk,GG-HelpDesk,mtorres
+Marcus,Bell,mbell,HelpDesk,Helpdesk Technician,HelpDesk,GG-HelpDesk,areed
+Jenny,Wu,jwu,HelpDesk,Helpdesk Technician,HelpDesk,GG-HelpDesk,areed
+Derek,Shaw,dshaw,HelpDesk,Helpdesk Technician,HelpDesk,GG-HelpDesk,areed

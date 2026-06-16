@@ -1,0 +1,28 @@
+title: Brute Force - Many Failed Logons Against a Single Account
+id: a1f0c001-0001-4a01-9b01-0d1e2f3a0001
+status: experimental
+description: Detects >10 failed logons (4625) for the same account within 5 minutes (DET-0001).
+references:
+  - ../README.md  # DET-0001
+author: AD Enterprise Homelab
+date: 2026/06/16
+tags:
+  - attack.credential-access
+  - attack.t1110
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4625
+  timeframe: 5m
+  condition: selection | count() by TargetUserName > 10
+fields:
+  - TargetUserName
+  - IpAddress
+  - WorkstationName
+  - LogonType
+falsepositives:
+  - User with an expired or cached password across multiple devices
+  - Misconfigured service using stale credentials
+level: medium

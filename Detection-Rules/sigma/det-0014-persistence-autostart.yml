@@ -1,0 +1,53 @@
+title: Persistence - Run Key / Service / Scheduled Task Creation
+id: a1f0c001-0014-4a14-9b14-0d1e2f3a0014
+status: experimental
+description: >
+  Detects autostart persistence: registry Run/RunOnce or service additions (Sysmon 13) and new
+  scheduled tasks (Security 4698), especially pointing at temp/user-writable paths or interpreters (DET-0014).
+references:
+  - ../README.md  # DET-0014
+author: AD Enterprise Homelab
+date: 2026/06/16
+tags:
+  - attack.persistence
+  - attack.t1547.001
+  - attack.t1053.005
+logsource:
+  product: windows
+  service: sysmon
+detection:
+  runkey:
+    EventID: 13
+    TargetObject|contains:
+      - '\CurrentVersion\Run\'
+      - '\CurrentVersion\RunOnce\'
+  suspicious_value:
+    Details|contains:
+      - '\Temp\'
+      - '\Users\Public\'
+      - 'powershell'
+      - '.ps1'
+      - 'mshta'
+      - 'rundll32'
+  condition: runkey and suspicious_value
+fields:
+  - TargetObject
+  - Details
+  - Image
+falsepositives:
+  - Legitimate software registering startup entries
+level: high
+---
+title: Persistence - Scheduled Task Created
+id: a1f0c001-0014-4a14-9b14-0d1e2f3a014b
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4698
+  condition: selection
+fields:
+  - TaskName
+  - SubjectUserName
+level: medium

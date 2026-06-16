@@ -1,0 +1,32 @@
+title: Brute Force or Spray Success - Failures Followed by a Successful Logon
+id: a1f0c001-0003-4a03-9b03-0d1e2f3a0003
+status: experimental
+description: >
+  Correlation: a successful logon (4624) for an account that had a burst of failed logons
+  (4625) from the same source in the preceding window - likely successful credential guessing (DET-0003).
+references:
+  - ../README.md  # DET-0003
+author: AD Enterprise Homelab
+date: 2026/06/16
+tags:
+  - attack.credential-access
+  - attack.t1110
+logsource:
+  product: windows
+  service: security
+detection:
+  failures:
+    EventID: 4625
+  success:
+    EventID: 4624
+  timeframe: 10m
+  # Implemented as a Wazuh frequency/correlation rule and a Splunk transaction in the compiled
+  # versions; expressed here as the intent.
+  condition: failures | count() by TargetUserName > 8 followed_by success
+fields:
+  - TargetUserName
+  - IpAddress
+  - LogonType
+falsepositives:
+  - User who forgot their password then succeeded
+level: high

@@ -1,0 +1,26 @@
+title: Mass Account Lockout
+id: a1f0c001-0004-4a04-9b04-0d1e2f3a0004
+status: experimental
+description: Detects >=5 account lockouts (4740) within 10 minutes, consistent with aggressive guessing (DET-0004).
+references:
+  - ../README.md  # DET-0004
+author: AD Enterprise Homelab
+date: 2026/06/16
+tags:
+  - attack.credential-access
+  - attack.t1110
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4740
+  timeframe: 10m
+  condition: selection | count() > 5
+fields:
+  - TargetUserName
+  - CallerComputerName
+falsepositives:
+  - Service account with stale credentials locking out repeatedly (single account)
+  - Mass password expiry event
+level: medium

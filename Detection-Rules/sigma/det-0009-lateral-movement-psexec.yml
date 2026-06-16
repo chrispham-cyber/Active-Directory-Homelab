@@ -1,0 +1,63 @@
+title: Lateral Movement - PsExec / Remote Service Execution
+id: a1f0c001-0009-4a09-9b09-0d1e2f3a0009
+status: experimental
+description: >
+  Detects PsExec-style remote execution via the service-control named pipe (Sysmon 17/18) or a
+  newly installed service (System 7045) with a suspicious image path (DET-0009).
+references:
+  - ../README.md  # DET-0009
+  - ../../Attack-Simulations/04-lateral-movement.md
+author: AD Enterprise Homelab
+date: 2026/06/16
+tags:
+  - attack.lateral-movement
+  - attack.execution
+  - attack.t1021.002
+  - attack.t1569.002
+logsource:
+  product: windows
+  service: sysmon
+detection:
+  pipe:
+    EventID:
+      - 17
+      - 18
+    PipeName|contains:
+      - '\PSEXESVC'
+      - '\paexec'
+      - '\remcom'
+      - '\csexecsvc'
+  condition: pipe
+fields:
+  - Image
+  - PipeName
+  - Computer
+falsepositives:
+  - Sanctioned use of PsExec by administrators from the jump host (MGMT01) - baseline and exclude
+level: high
+---
+title: Lateral Movement - Suspicious New Service Install
+id: a1f0c001-0009-4a09-9b09-0d1e2f3a000b
+status: experimental
+description: New service (7045) with an image path in a temp/user-writable location or a script interpreter.
+logsource:
+  product: windows
+  service: system
+detection:
+  selection:
+    EventID: 7045
+  suspicious:
+    ImagePath|contains:
+      - '\Temp\'
+      - '\Users\'
+      - 'powershell'
+      - 'cmd.exe /c'
+      - '\\\\'           # UNC path
+  condition: selection and suspicious
+fields:
+  - ServiceName
+  - ImagePath
+  - AccountName
+falsepositives:
+  - Legitimate software installers
+level: high

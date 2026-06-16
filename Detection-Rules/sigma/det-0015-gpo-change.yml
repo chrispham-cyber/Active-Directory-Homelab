@@ -1,0 +1,37 @@
+title: Group Policy Object Created or Modified
+id: a1f0c001-0015-4a15-9b15-0d1e2f3a0015
+status: experimental
+description: >
+  Detects creation (5137) or modification (5136) of a groupPolicyContainer, or a new gPLink on an
+  OU - a powerful persistence/lateral mechanism if abused (DET-0015).
+references:
+  - ../README.md  # DET-0015
+  - ../../Attack-Simulations/05-privilege-escalation.md
+author: AD Enterprise Homelab
+date: 2026/06/16
+tags:
+  - attack.privilege-escalation
+  - attack.persistence
+  - attack.t1484.001
+logsource:
+  product: windows
+  service: security
+detection:
+  gpo_object:
+    EventID:
+      - 5136
+      - 5137
+    ObjectClass:
+      - 'groupPolicyContainer'
+  gplink:
+    EventID: 5136
+    AttributeLDAPDisplayName: 'gPLink'
+  condition: gpo_object or gplink
+fields:
+  - SubjectUserName
+  - ObjectDN
+  - AttributeLDAPDisplayName
+  - AttributeValue
+falsepositives:
+  - Authorized GPO administration by a Tier 0 admin within a change window
+level: high

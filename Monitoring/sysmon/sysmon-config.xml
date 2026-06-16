@@ -1,0 +1,177 @@
+<Sysmon schemaversion="4.90">
+  <!--
+    corp.local enterprise lab - Sysmon configuration
+    ================================================
+    A tuned, modular baseline (inspired by SwiftOnSecurity / Olaf Hartong's
+    sysmon-modular). Philosophy: log high-signal events, exclude known-good noise.
+    Each RuleGroup uses groupRelation="or" so any matching rule fires.
+
+    Deploy:   sysmon64.exe -accepteula -i sysmon-config.xml
+    Update:   sysmon64.exe -c sysmon-config.xml
+    Channel:  Microsoft-Windows-Sysmon/Operational
+    This config is the source for several detections in ../../Detection-Rules/.
+  -->
+  <HashAlgorithms>SHA256,IMPHASH</HashAlgorithms>
+  <CheckRevocation>false</CheckRevocation>
+
+  <EventFiltering>
+
+    <!-- ============ Event ID 1 : Process Creation ============ -->
+    <RuleGroup name="ProcessCreate-include" groupRelation="or">
+      <ProcessCreate onmatch="include">
+        <!-- LOLBins & common attacker tooling (T1059, T1218) -->
+        <Image condition="end with">\powershell.exe</Image>
+        <Image condition="end with">\powershell_ise.exe</Image>
+        <Image condition="end with">\pwsh.exe</Image>
+        <Image condition="end with">\cmd.exe</Image>
+        <Image condition="end with">\wscript.exe</Image>
+        <Image condition="end with">\cscript.exe</Image>
+        <Image condition="end with">\mshta.exe</Image>
+        <Image condition="end with">\rundll32.exe</Image>
+        <Image condition="end with">\regsvr32.exe</Image>
+        <Image condition="end with">\wmic.exe</Image>
+        <Image condition="end with">\bitsadmin.exe</Image>
+        <Image condition="end with">\certutil.exe</Image>
+        <Image condition="end with">\psexec.exe</Image>
+        <Image condition="end with">\psexesvc.exe</Image>
+        <Image condition="end with">\ntdsutil.exe</Image>     <!-- NTDS.dit extraction T1003.003 -->
+        <Image condition="end with">\vssadmin.exe</Image>      <!-- shadow copy abuse -->
+        <Image condition="end with">\net.exe</Image>
+        <Image condition="end with">\net1.exe</Image>
+        <Image condition="end with">\whoami.exe</Image>
+        <Image condition="end with">\nltest.exe</Image>       <!-- domain recon T1482 -->
+        <!-- Suspicious command lines regardless of image -->
+        <CommandLine condition="contains">-enc</CommandLine>
+        <CommandLine condition="contains">-EncodedCommand</CommandLine>
+        <CommandLine condition="contains">FromBase64String</CommandLine>
+        <CommandLine condition="contains">DownloadString</CommandLine>
+        <CommandLine condition="contains">DownloadFile</CommandLine>
+        <CommandLine condition="contains">IEX</CommandLine>
+        <CommandLine condition="contains">Invoke-Expression</CommandLine>
+        <CommandLine condition="contains">-nop</CommandLine>
+        <CommandLine condition="contains">-w hidden</CommandLine>
+        <CommandLine condition="contains">Add-MpPreference</CommandLine>   <!-- Defender tamper -->
+        <ParentImage condition="end with">\winword.exe</ParentImage>       <!-- Office spawning shells -->
+        <ParentImage condition="end with">\excel.exe</ParentImage>
+        <ParentImage condition="end with">\outlook.exe</ParentImage>
+      </ProcessCreate>
+    </RuleGroup>
+
+    <!-- ============ Event ID 3 : Network Connection ============ -->
+    <!-- High-noise; include only interpreters/LOLBins making outbound connections (C2). -->
+    <RuleGroup name="NetworkConnect-include" groupRelation="or">
+      <NetworkConnect onmatch="include">
+        <Image condition="end with">\powershell.exe</Image>
+        <Image condition="end with">\pwsh.exe</Image>
+        <Image condition="end with">\cmd.exe</Image>
+        <Image condition="end with">\mshta.exe</Image>
+        <Image condition="end with">\rundll32.exe</Image>
+        <Image condition="end with">\regsvr32.exe</Image>
+        <Image condition="end with">\certutil.exe</Image>
+        <Image condition="end with">\bitsadmin.exe</Image>
+        <DestinationPort condition="is">4444</DestinationPort>   <!-- common C2 default -->
+        <DestinationPort condition="is">1337</DestinationPort>
+      </NetworkConnect>
+    </RuleGroup>
+
+    <!-- ============ Event ID 7 : Image/DLL Load (selective) ============ -->
+    <RuleGroup name="ImageLoad-include" groupRelation="or">
+      <ImageLoad onmatch="include">
+        <ImageLoaded condition="contains">\Temp\</ImageLoaded>
+        <ImageLoaded condition="end with">\clr.dll</ImageLoaded>      <!-- .NET injection signal -->
+        <ImageLoaded condition="end with">\System.Management.Automation.dll</ImageLoaded> <!-- unmanaged PS -->
+        <ImageLoaded condition="end with">\amsi.dll</ImageLoaded>
+        <ImageLoaded condition="end with">\vaultcli.dll</ImageLoaded> <!-- credential access -->
+        <ImageLoaded condition="end with">\samlib.dll</ImageLoaded>
+      </ImageLoad>
+    </RuleGroup>
+
+    <!-- ============ Event ID 8 : CreateRemoteThread (injection) ============ -->
+    <RuleGroup name="CreateRemoteThread-include" groupRelation="or">
+      <CreateRemoteThread onmatch="include">
+        <TargetImage condition="end with">\lsass.exe</TargetImage>
+        <TargetImage condition="end with">\winlogon.exe</TargetImage>
+        <TargetImage condition="end with">\explorer.exe</TargetImage>
+        <SourceImage condition="contains">\Temp\</SourceImage>
+      </CreateRemoteThread>
+    </RuleGroup>
+
+    <!-- ============ Event ID 10 : ProcessAccess (LSASS = credential theft) ============ -->
+    <!-- T1003.001 - Mimikatz/comsvcs.exe reading LSASS. Exclude known-good readers. -->
+    <RuleGroup name="ProcessAccess-LSASS" groupRelation="or">
+      <ProcessAccess onmatch="include">
+        <TargetImage condition="end with">\lsass.exe</TargetImage>
+      </ProcessAccess>
+    </RuleGroup>
+    <RuleGroup name="ProcessAccess-exclude" groupRelation="or">
+      <ProcessAccess onmatch="exclude">
+        <SourceImage condition="end with">\wininit.exe</SourceImage>
+        <SourceImage condition="end with">\MsMpEng.exe</SourceImage>     <!-- Defender -->
+        <SourceImage condition="end with">\MpCopyAccelerator.exe</SourceImage>
+        <GrantedAccess condition="is">0x1000</GrantedAccess>             <!-- benign query -->
+      </ProcessAccess>
+    </RuleGroup>
+
+    <!-- ============ Event ID 11 : File Create (droppers, startup) ============ -->
+    <RuleGroup name="FileCreate-include" groupRelation="or">
+      <FileCreate onmatch="include">
+        <TargetFilename condition="contains">\Start Menu\Programs\Startup\</TargetFilename>
+        <TargetFilename condition="end with">.ps1</TargetFilename>
+        <TargetFilename condition="end with">.bat</TargetFilename>
+        <TargetFilename condition="end with">.hta</TargetFilename>
+        <TargetFilename condition="end with">.lnk</TargetFilename>
+        <TargetFilename condition="contains">\Temp\</TargetFilename>
+      </FileCreate>
+    </RuleGroup>
+
+    <!-- ============ Event ID 12/13/14 : Registry (persistence) ============ -->
+    <RuleGroup name="Registry-include" groupRelation="or">
+      <RegistryEvent onmatch="include">
+        <TargetObject condition="contains">\CurrentVersion\Run</TargetObject>
+        <TargetObject condition="contains">\CurrentVersion\RunOnce</TargetObject>
+        <TargetObject condition="contains">\CurrentControlSet\Services\</TargetObject>      <!-- new services T1543 -->
+        <TargetObject condition="contains">\Image File Execution Options\</TargetObject>     <!-- IFEO debugger T1546.012 -->
+        <TargetObject condition="contains">\Microsoft\Windows Defender\</TargetObject>       <!-- tamper -->
+        <TargetObject condition="contains">\Policies\System\EnableLUA</TargetObject>         <!-- UAC disable -->
+      </RegistryEvent>
+    </RuleGroup>
+
+    <!-- ============ Event ID 17/18 : Named Pipes (PsExec, Cobalt Strike) ============ -->
+    <RuleGroup name="PipeEvent-include" groupRelation="or">
+      <PipeEvent onmatch="include">
+        <PipeName condition="contains">\PSEXESVC</PipeName>
+        <PipeName condition="contains">\paexec</PipeName>
+        <PipeName condition="contains">\remcom</PipeName>
+        <PipeName condition="contains">\msagent_</PipeName>     <!-- CS default named pipe pattern -->
+        <PipeName condition="contains">\status_</PipeName>
+      </PipeEvent>
+    </RuleGroup>
+
+    <!-- ============ Event ID 22 : DNS Query (selective) ============ -->
+    <RuleGroup name="DnsQuery-include" groupRelation="or">
+      <DnsQuery onmatch="include">
+        <Image condition="end with">\powershell.exe</Image>
+        <Image condition="end with">\pwsh.exe</Image>
+        <Image condition="end with">\mshta.exe</Image>
+        <Image condition="end with">\rundll32.exe</Image>
+        <Image condition="end with">\regsvr32.exe</Image>
+      </DnsQuery>
+    </RuleGroup>
+
+    <!-- ============ Event ID 19/20/21 : WMI persistence ============ -->
+    <RuleGroup name="WmiEvent-include" groupRelation="or">
+      <WmiEvent onmatch="include">
+        <Operation condition="is">Created</Operation>
+      </WmiEvent>
+    </RuleGroup>
+
+    <!-- ============ Event ID 23 : File Delete (defense evasion) ============ -->
+    <RuleGroup name="FileDelete-include" groupRelation="or">
+      <FileDelete onmatch="include">
+        <TargetFilename condition="contains">\Temp\</TargetFilename>
+        <TargetFilename condition="end with">.ps1</TargetFilename>
+      </FileDelete>
+    </RuleGroup>
+
+  </EventFiltering>
+</Sysmon>
