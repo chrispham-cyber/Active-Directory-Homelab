@@ -313,7 +313,9 @@ Idempotent PowerShell that builds and audits the environment — run them in ord
 
 ## 12. How to Reproduce This Lab
 
-Condensed — the full 30-day plan is in [`Career/30-day-roadmap.md`](Career/30-day-roadmap.md).
+Condensed below. **Full copy-paste runbook (commands, validation, evidence capture, troubleshooting):
+[`Documentation/lab-build-runbook.md`](Documentation/lab-build-runbook.md)**; week-by-week plan:
+[`Career/30-day-roadmap.md`](Career/30-day-roadmap.md).
 
 1. **Hypervisor & networking** — create the four VLANs and pfSense rules (`Architecture/02-network-design.md`).
 2. **Promote AD** — install AD DS on `DC01`, create forest `corp.local`, add `DC02`.
@@ -356,8 +358,11 @@ Condensed — the full 30-day plan is in [`Career/30-day-roadmap.md`](Career/30-
 | BloodHound, attack-path analysis, hardening | Security Analyst · Vulnerability Analyst |
 | PowerShell automation & reporting | Sysadmin · Security Engineer |
 
-See [`Career/`](Career/) for resume bullets, interview prep (Kerberos, NTLM, AGDLP, LAPS, WEF, etc.),
-and the 30-day implementation roadmap.
+See [`Career/`](Career/) for resume bullets, the 30-day roadmap, and interview prep:
+- [`interview-practice.md`](Career/interview-practice.md) — behavioral / screening Q&A + mock round
+- [`technical-interview-qa.md`](Career/technical-interview-qa.md) — technical Q&A (AD, Kerberos, GPO, SIEM, attacks, IR)
+- [`interview-prep.md`](Career/interview-prep.md) — cheat-sheet + 60-second pitch ·
+  [`../Documentation/concepts-glossary.md`](Documentation/concepts-glossary.md) — deep dives
 
 ---
 
