@@ -4,8 +4,7 @@ The hands-on, copy-paste guide to **launch, build, and run** the lab — and **c
 that turn this repo from a blueprint into an evidenced portfolio. Follow it top to bottom; each phase
 ends with a ✅ validation and 📸 evidence to capture into [`../Screenshots/`](../Screenshots/README.md).
 
-> This is the executable companion to the week-by-week [`../Career/30-day-roadmap.md`](../Career/30-day-roadmap.md).
-> The roadmap is *when*; this runbook is *exactly how*.
+> This is the executable, copy-paste companion to the build — follow it top to bottom.
 
 ---
 

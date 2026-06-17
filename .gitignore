@@ -30,3 +30,12 @@ desktop.ini
 
 # Allow screenshots to be committed (evidence) but ignore scratch
 Screenshots/_scratch/
+
+# --- Non-project / career & study material (kept locally, excluded from the project repo) ---
+# interview prep, resume material, Q&A, lessons-learned notes, career, non-project discussion
+Career/
+*resume*
+*interview*
+*-qa.md
+*lessons-learned*
+*lessons_learned*
