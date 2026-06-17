@@ -1,6 +1,6 @@
 # Active Directory Enterprise Security Homelab
 
-> A portfolio-grade, attack-tested Active Directory environment that demonstrates enterprise
+> An attack-tested Active Directory environment that demonstrates enterprise
 > identity engineering, Group Policy hardening, security monitoring, detection engineering, and
 > incident response — built, broken, detected, and documented end-to-end.
 
@@ -14,7 +14,7 @@
 
 ---
 
-## TL;DR for Reviewers
+## TL;DR
 
 I designed and built a multi-tier Active Directory forest for a fictional 1,200-seat financial
 services firm (**Meridian Group**, domain `corp.local`), hardened it against the most common
@@ -22,10 +22,6 @@ identity attacks, instrumented it with a full Windows telemetry pipeline into a 
 **executed six real attack simulations against it and detected every one** with documented,
 MITRE-mapped detection logic. Everything — the AD build, the GPO baseline, the SIEM, and the
 detections — is reproducible from the **PowerShell automation** and configuration in this repo.
-
-**What this proves I can do:** stand up and secure Windows/AD infrastructure, design RBAC with
-least privilege, write and validate detections, run an attack→detect→investigate→remediate loop,
-and document it to an enterprise standard.
 
 ---
 
@@ -43,8 +39,6 @@ and document it to an enterprise standard.
 10. [Automation](#10-automation)
 11. [Repository Map](#11-repository-map)
 12. [How to Reproduce](#12-how-to-reproduce-this-lab)
-13. [Lessons Learned](#13-lessons-learned)
-14. [Skills Demonstrated](#14-skills-demonstrated--role-mapping)
 
 ---
 
@@ -202,21 +196,18 @@ Design docs:
 
 ## 6. Security Controls (GPO Baseline)
 
-Full settings, paths, and the screenshots that prove enforcement live in
+Full settings, paths, and rationale live in
 [`Documentation/gpo-implementation.md`](Documentation/gpo-implementation.md) and
 [`Documentation/security-baseline.md`](Documentation/security-baseline.md).
 
-| Control area | What was enforced | Evidence |
-|---|---|---|
-| **Password & lockout** | 14-char min, complexity, 24 history, lockout 5/15 min; fine-grained PSO for admins/service accounts | `Screenshots/gpo-password-policy.png` |
-| **Endpoint hardening** | Defender + ASR rules, SmartScreen, firewall on all profiles | `gpo-defender-asr.png` |
-| **Audit logging** | Advanced Audit Policy: logon, account mgmt, object access, DS access, PowerShell SBL/module/transcription | `gpo-audit-policy.png` |
-| **Admin controls** | Local admin rights stripped from users; **Restricted Groups**; **Windows LAPS** | `laps-password.png` |
-| **System controls** | WSUS/Windows Update, RDP NLA + restricted users, USB storage blocked, SMBv1 off / signing required | `gpo-smb-hardening.png` |
-| **Credential hygiene** | Deny Tier 0/1 admins from logging on to lower tiers (`Deny logon` URA), protected users group | `gpo-tier-logon-restrictions.png` |
-
-> Screenshots are catalogued in [`Screenshots/README.md`](Screenshots/README.md) with the exact
-> command/console used to produce each, so the evidence is reproducible, not decorative.
+| Control area | What was enforced |
+|---|---|
+| **Password & lockout** | 14-char min, complexity, 24 history, lockout 5/15 min; fine-grained PSO for admins/service accounts |
+| **Endpoint hardening** | Defender + ASR rules, SmartScreen, firewall on all profiles |
+| **Audit logging** | Advanced Audit Policy: logon, account mgmt, object access, DS access, PowerShell SBL/module/transcription |
+| **Admin controls** | Local admin rights stripped from users; **Restricted Groups**; **Windows LAPS** |
+| **System controls** | WSUS/Windows Update, RDP NLA + restricted users, USB storage blocked, SMBv1 off / signing required |
+| **Credential hygiene** | Deny Tier 0/1 admins from logging on to lower tiers (`Deny logon` URA), protected users group |
 
 ---
 
@@ -298,13 +289,12 @@ Idempotent PowerShell that builds and audits the environment — run them in ord
 ├── README.md                  ← you are here
 ├── Architecture/              ← design docs (overview, network, AD, OUs, RBAC, tiering)
 ├── Diagrams/                  ← Mermaid diagrams (architecture, network, OU, attack paths)
-├── Documentation/             ← baseline, GPO, monitoring, IR, interview concept guides
+├── Documentation/             ← baseline, GPO, monitoring, IR, concept guides
 ├── Detection-Rules/           ← Sigma (canonical) + Splunk + Wazuh, plus the catalog
 ├── Attack-Simulations/        ← 6 full attack→detect→remediate reports
 ├── PowerShell/                ← build + audit automation and users.csv
 ├── Monitoring/                ← Sysmon, WEF, Wazuh, Splunk configs
-├── Screenshots/               ← evidence index (what to capture + how)
-├── Reports/                   ← report templates + executive summary
+├── Reports/                   ← report templates
 └── Automation/                ← deployment helpers and scheduled tasks
 ```
 
@@ -313,12 +303,12 @@ Idempotent PowerShell that builds and audits the environment — run them in ord
 ## 12. How to Reproduce This Lab
 
 Condensed below. **Full copy-paste runbook (commands, validation, evidence capture, troubleshooting):
-[`Documentation/lab-build-runbook.md`](Documentation/lab-build-runbook.md).**
+[`Documentation/lab-build-runbook.md`](Documentation/lab-build-runbook.md)**; week-by-week plan: [`Documentation/30-day-roadmap.md`](Documentation/30-day-roadmap.md).
 
 1. **Hypervisor & networking** — create the four VLANs and pfSense rules (`Architecture/02-network-design.md`).
 2. **Promote AD** — install AD DS on `DC01`, create forest `corp.local`, add `DC02`.
 3. **Build the directory** — run `CreateOUs.ps1` → `CreateGroups.ps1` → `CreateUsers.ps1` from `MGMT01`.
-4. **Apply policy** — run `Deploy-GPOs.ps1`; validate with `gpresult` / RSoP (screenshots).
+4. **Apply policy** — run `Deploy-GPOs.ps1`; validate with `gpresult` / RSoP.
 5. **Instrument** — deploy Sysmon + WEF (Automation/), stand up Wazuh on `SEC01`, enroll agents.
 6. **Load detections** — import Wazuh rules from `Detection-Rules/wazuh/`.
 7. **Attack & detect** — run each simulation, capture alerts, write up the investigation.
@@ -328,39 +318,5 @@ Condensed below. **Full copy-paste runbook (commands, validation, evidence captu
 > it against infrastructure you are not explicitly authorized to test.
 
 ---
-
-## 13. Lessons Learned
-
-- **Tiering is the highest-leverage control.** Most of the BloodHound attack paths I found collapsed
-  the moment Tier 0 logon restrictions and clean group nesting were enforced — far more impactful
-  than any single endpoint setting.
-- **Detections are only as good as the telemetry.** Half the early "misses" were logging gaps
-  (PowerShell script-block logging off, Sysmon not tuned), not bad rules. Visibility first, logic second.
-- **RC4 in Kerberos is a smell.** Forcing AES and watching for `0x17` ticket encryption turned
-  Kerberoasting from invisible into a one-line query.
-- **Least privilege beats detection.** The fastest "fix" for several attacks was deleting an
-  unnecessary group membership — prevention I could prove, not just alert on.
-- **Automation pays for itself.** Rebuilding the directory from scripts (vs. clicking) let me tear
-  down and re-test detections repeatedly without drift.
-
----
-
-## 14. Skills Demonstrated → Role Mapping
-
-| Capability shown here | Relevant roles |
-|---|---|
-| AD DS, DNS, GPO, RBAC, LAPS, tiering | Jr Sysadmin · Windows Admin · IAM Analyst |
-| Sysmon, WEF, Wazuh, log pipeline, triage | SOC Analyst · Blue Team · Security Analyst |
-| Sigma authoring, ATT&CK mapping, tuning | Detection Engineer Intern |
-| Attack simulation + remediation | Jr Penetration Tester · Security Engineer Intern |
-| BloodHound, attack-path analysis, hardening | Security Analyst · Vulnerability Analyst |
-| PowerShell automation & reporting | Sysadmin · Security Engineer |
-
----
-
-### Author
-
-Cybersecurity student building toward a SOC / blue-team / identity engineering role.
-Contact details intentionally omitted from the public repo — see resume.
 
 *Built in an isolated lab. All hostnames, users, and the “Meridian Group” organization are fictional.*

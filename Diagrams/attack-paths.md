@@ -48,8 +48,7 @@ flowchart LR
 
 **Before remediation:** a helpdesk user reaches Tier 1 admin in two hops because `GG-HelpDesk` was
 nested into `GG-T1-ServerAdmins`. **After** removing the nesting (Sim 5) + LAPS + tiering, the same
-BloodHound query returns **no path** — the proof-of-fix screenshot pair is the portfolio's strongest
-single artifact.
+BloodHound query returns **no path** — the before/after comparison is the strongest proof the fix worked.
 
 ## Mapping to MITRE ATT&CK tactics
 

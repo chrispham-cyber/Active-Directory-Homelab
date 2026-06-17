@@ -92,11 +92,4 @@ Rule 100002 (level 12) - DET-0002 Password spraying: 10+ accounts failed from 10
 
 ### Verification
 Re-run the spray after remediation: `jsmith` no longer validates (strong password), DET-0002 fires,
-and `AuditReport.ps1` no longer lists `jsmith` as weak. Evidence: `Screenshots/sim01-*`.
-
-## 6. Lessons / interview soundbite
-
-> "Password spraying beats lockout policy by going wide instead of deep. The detection can't rely on
-> per-account failure counts — it has to aggregate by *source* across *many accounts*. The real fix
-> is preventing weak passwords (banned-password lists + length) and MFA; the detection is the
-> backstop that tells you someone is trying."
+and `AuditReport.ps1` no longer lists `jsmith` as weak.

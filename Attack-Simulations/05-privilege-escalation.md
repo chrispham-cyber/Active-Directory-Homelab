@@ -77,11 +77,4 @@ Rule 100008 (level 13) - DET-0008 New/elevated Tier 0 admin: attacker -> Domain 
 ### Verification
 After removing the nesting: BloodHound shows **no path** from `areed`/`GG-HelpDesk` to Tier 1/0;
 helpdesk can reset passwords but cannot log on to servers; re-running the escalation fails at the
-first step. Evidence: `Screenshots/sim05-*` (before/after BloodHound).
-
-## 6. Interview soundbite
-
-> "Most AD privilege escalation isn't a CVE — it's a group nesting or an ACL that grants more than
-> intended. A helpdesk group nested into a server-admin group hands Tier 1 to Tier 2. The fix is
-> RBAC discipline (AGDLP, no surprise nesting) plus tiering so the trust boundary holds even when
-> someone fat-fingers a group. BloodHound finds the path; clean groups remove it."
+first step.

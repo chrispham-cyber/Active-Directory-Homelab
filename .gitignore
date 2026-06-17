@@ -28,8 +28,8 @@ desktop.ini
 .vscode/
 .idea/
 
-# Allow screenshots to be committed (evidence) but ignore scratch
-Screenshots/_scratch/
+# Screenshots / evidence captures (kept local, excluded from the project repo)
+Screenshots/
 
 # --- Non-project / career & study material (kept locally, excluded from the project repo) ---
 # interview prep, resume material, Q&A, lessons-learned notes, career, non-project discussion

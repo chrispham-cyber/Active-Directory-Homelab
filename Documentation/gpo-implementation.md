@@ -36,8 +36,7 @@ Design rationale (the "why") is in [`security-baseline.md`](security-baseline.md
 (`ADAC > System > Password Settings Container`): min length **20**, lockout 3/30m, applies to
 `GG-T1-ServerAdmins`, `t0-*`, `OU=ServiceAccounts`.
 
-**Evidence:** `Get-ADDefaultDomainPasswordPolicy`, `Get-ADFineGrainedPasswordPolicy -Filter *` →
-`Screenshots/gpo-password-policy.png`.
+**Validate:** `Get-ADDefaultDomainPasswordPolicy`, `Get-ADFineGrainedPasswordPolicy -Filter *`.
 
 ---
 
@@ -63,7 +62,7 @@ events" = Enabled* (`Administrative Templates > System > Audit Process Creation`
 | Audit Policy Change | Success | 4719 |
 | Process Creation | Success | 4688 (+ cmdline) |
 
-**Evidence:** `auditpol /get /category:*` on a target → `Screenshots/gpo-audit-policy.png`. **[SCT/manual]**
+**Validate:** `auditpol /get /category:*` on a target. **[SCT/manual]**
 
 ---
 
@@ -77,8 +76,8 @@ events" = Enabled* (`Administrative Templates > System > Audit Process Creation`
 | Turn on Module Logging | Enabled, module names `*` (→ 4103) |
 | Turn on PowerShell Transcription | Enabled → `\\FS01\PSTranscripts$` + include invocation headers |
 
-**Evidence:** run `powershell -enc <b64>` then `Get-WinEvent Microsoft-Windows-PowerShell/Operational`
-shows 4104 with the decoded block → `Screenshots/gpo-powershell-logging.png`.
+**Validate:** run `powershell -enc <b64>` then `Get-WinEvent Microsoft-Windows-PowerShell/Operational`
+shows 4104 with the decoded block.
 
 ---
 
@@ -94,8 +93,7 @@ shows 4104 with the decoded block → `Screenshots/gpo-powershell-logging.png`.
 | RDP NLA | `... > Remote Desktop Services > Security` | Require Network Level Authentication |
 | Cached logons | `Security Options` | Interactive logon: cache = 1 |
 
-**Evidence:** `Get-MpPreference` (ASR GUIDs), `gpresult /h ws.html` → `Screenshots/gpo-defender-asr.png`,
-`gpo-usb-block.png`.
+**Validate:** `Get-MpPreference` (ASR GUIDs), `gpresult /h ws.html`.
 
 ---
 
@@ -108,8 +106,7 @@ shows 4104 with the decoded block → `Screenshots/gpo-powershell-logging.png`.
 | RDP NLA | Remote Desktop Services | Required |
 | Restrict RDP users | URA "Allow log on through RDS" | `DL-RDP-Servers` only (no Domain Users) |
 
-**Evidence:** `Get-SmbServerConfiguration | select RequireSecuritySignature,EnableSMB1Protocol` →
-`Screenshots/gpo-smb-hardening.png`.
+**Validate:** `Get-SmbServerConfiguration | select RequireSecuritySignature,EnableSMB1Protocol`.
 
 ---
 
@@ -126,8 +123,8 @@ shows 4104 with the decoded block → `Screenshots/gpo-powershell-logging.png`.
 | Post-authentication actions | Reset password + logoff/reset after grace |
 
 Schema extended (`Update-LapsADSchema`); read permission delegated to `GG-T1-ServerAdmins` /
-helpdesk via `Set-LapsADReadPasswordPermission`. **Evidence:** `Get-LapsADPassword -Identity WKS01`
-from MGMT01 → `Screenshots/laps-password.png`.
+helpdesk via `Set-LapsADReadPasswordPermission`. **Validate:** `Get-LapsADPassword -Identity WKS01`
+from MGMT01.
 
 ---
 
@@ -144,8 +141,8 @@ The control that makes tiering real (see `../Architecture/06-tiered-admin-model.
 | Deny access to this computer from the network | same |
 
 Plus **Protected Users** group membership for all `t0-*`/`t1-*` accounts, and *"Account is sensitive
-and cannot be delegated"* on Tier 0 accounts. **Evidence:** attempt a `t0-admin` RDP to `WKS01` →
-denied; DET-0017 fires → `Screenshots/gpo-tier-logon-restrictions.png`.
+and cannot be delegated"* on Tier 0 accounts. **Validate:** attempt a `t0-admin` RDP to `WKS01` →
+denied; DET-0017 fires.
 
 ---
 
@@ -158,8 +155,8 @@ denied; DET-0017 fires → `Screenshots/gpo-tier-logon-restrictions.png`.
 | Workstations | `DL-WKS-LocalAdmins` (+ built-in Administrator) — **no Domain Users** |
 | FS01 | `DL-FS01-LocalAdmins` |
 
-This strips standing local-admin from end users (a core least-privilege win). **Evidence:**
-`net localgroup administrators` on WKS01 → `Screenshots/restricted-groups.png`.
+This strips standing local-admin from end users (a core least-privilege win). **Validate:**
+`net localgroup administrators` on WKS01.
 
 ---
 
@@ -168,8 +165,8 @@ This strips standing local-admin from end users (a core least-privilege win). **
 `Admin Templates > Windows Components > Event Forwarding > Configure target Subscription Manager` =
 `Server=http://MGMT01.corp.local:5985/wsman/SubscriptionManager/WEC,Refresh=60`, plus Network Service
 added to **Event Log Readers** and WinRM enabled. Detail:
-[`../Monitoring/wef/README.md`](../Monitoring/wef/README.md). **Evidence:** `ForwardedEvents`
-populating on MGMT01 → `Screenshots/wef-forwardedevents.png`.
+[`../Monitoring/wef/README.md`](../Monitoring/wef/README.md). **Validate:** `ForwardedEvents`
+populating on MGMT01.
 
 ---
 
@@ -177,16 +174,15 @@ populating on MGMT01 → `Screenshots/wef-forwardedevents.png`.
 
 LDAP channel binding + signing required, SMB signing, no SMBv1, restricted RDP, plus the
 Microsoft/CIS **Domain Controller** baseline imported from the SCT. Layered over the *Default Domain
-Controllers Policy* (not replacing it). **Evidence:** `Screenshots/gpo-dc-hardening.png`.
+Controllers Policy* (not replacing it). 
 
 ---
 
 ## Validation workflow (every GPO)
 
 ```powershell
-gpupdate /force                       # on the target
-gpresult /h C:\report.html            # RSoP - confirms which GPO won each setting
-Get-GPOReport -All -ReportType Html -Path C:\all-gpos.html   # from MGMT01
+gpupdate /force # on the target
+gpresult /h C:\report.html # RSoP - confirms which GPO won each setting
+Get-GPOReport -All -ReportType Html -Path C:\all-gpos.html # from MGMT01
 ```
-Capture the RSoP HTML for each tier as portfolio evidence; the screenshot index
-([`../Screenshots/README.md`](../Screenshots/README.md)) lists exactly which to capture.
+Generate the RSoP HTML for each tier to confirm enforcement.

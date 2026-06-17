@@ -2,7 +2,7 @@
 
 The *why* behind the hardening. Exact settings/paths are in
 [`gpo-implementation.md`](gpo-implementation.md); this document records the decisions, the standards
-they map to, and the trade-offs — the part an interviewer probes with "why did you choose that?"
+they map to, and the trade-offs — the rationale behind each decision.
 
 ## Standards alignment
 
@@ -16,7 +16,7 @@ The baseline is built on recognized references rather than invented from scratch
 - **NIST SP 800-63B** — password guidance (length + screening over forced rotation/complexity theater).
 - **MITRE ATT&CK** — every detection maps to a technique so coverage gaps are visible.
 
-> Saying "CIS L1 + Microsoft SCT, tuned" is a stronger interview answer than listing individual
+> Citing "CIS L1 + Microsoft SCT, tuned" is stronger than listing individual
 > registry keys — it shows you start from a vetted baseline and customize, the professional pattern.
 
 ## Design principles (in priority order)

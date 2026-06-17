@@ -7,7 +7,7 @@ groups, and **Permissions** are assigned only to the Domain Local groups — **A
 
 This is the Microsoft-recommended group strategy and the backbone of least privilege in AD.
 
-## Why AGDLP (the interview answer)
+## Why AGDLP
 
 - **Single point of change.** A resource's ACL lists exactly one Domain Local group. You never
   re-ACL a folder again — you change *membership*, not *permissions*.

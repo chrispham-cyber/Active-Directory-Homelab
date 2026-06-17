@@ -38,7 +38,7 @@ Model and Privileged Access Workstations).
 | Cached creds limited | `Interactive logon: Number of previous logons to cache = 0–1` on servers | hardening GPOs |
 | Delegation abuse blocked | Tier 0 accounts marked **"Account is sensitive and cannot be delegated"** | account flags |
 
-> **Protected Users** is a high-value, low-effort control worth calling out in interviews: members
+> **Protected Users** is a high-value, low-effort control: members
 > can't use NTLM, WDigest, CredSSP, or unconstrained delegation, and get a short (4-hour) TGT with
 > AES only. It directly defeats pass-the-hash and over-broad delegation for your most sensitive
 > accounts — at the cost of breaking anything that *relies* on those weak mechanisms (which is the
@@ -70,7 +70,7 @@ Model and Privileged Access Workstations).
   by a Tier 0 account) is a high-severity alert (DET-0017), and the *whole point* of the model is
   that such an event should be impossible-then-alerted.
 - **BloodHound** (Sim 6) is used to *prove* there are no unintended cross-tier paths after the model
-  is enforced — the before/after is the strongest single piece of evidence in the portfolio.
+  is enforced — the before/after is the strongest single piece of evidence that the controls work.
 
 ## Why this is the headline of the project
 

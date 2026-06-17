@@ -1,7 +1,5 @@
 # Reports
 
-- [`executive-summary.md`](executive-summary.md) — one-page summary for managers/recruiters: what was
-  built, before/after risk posture, headline finding, metrics, self-scoring.
 - [`attack-report-template.md`](attack-report-template.md) — reusable template for new attack
   simulations (the completed ones live in [`../Attack-Simulations/`](../Attack-Simulations/)).
 

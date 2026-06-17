@@ -16,12 +16,12 @@ project demonstrates fluency in the most common enterprise SIEM as well.
 
 ## Why document both Wazuh and Splunk
 
-- **Wazuh** = free, open, runs on the lab's Linux host; great for a self-funded portfolio.
+- **Wazuh** = free, open, runs on the lab's Linux host; great for a self-funded lab.
 - **Splunk** = the SIEM most enterprises actually run; SPL is a named requirement on many SOC job
   postings.
 
 Showing that detections are authored once (Sigma) and deployed to either backend is exactly the
-detection-engineering maturity hiring managers look for — see
+detection-engineering maturity teams look for — see
 [`../../Detection-Rules/README.md`](../../Detection-Rules/README.md).
 
 ## Validate

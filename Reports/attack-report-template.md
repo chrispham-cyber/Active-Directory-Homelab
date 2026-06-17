@@ -43,7 +43,4 @@
 |---|---|---|
 | | | |
 
-**Verification:** *re-run the attack post-fix and show it fails / is contained. Evidence filename(s).*
-
-## 6. Lessons / interview soundbite
-> *One quotable paragraph: the mechanism, the fix, and the detection signal.*
+**Verification:** *re-run the attack post-fix and show it fails / is contained.*

@@ -90,11 +90,4 @@ Rule 100005 (level 12) - DET-0005 Kerberoasting: RC4 service ticket for svc-sql 
 ### Verification
 After migrating `svc-sql` to a gMSA (or 25-char password + AES): re-run `GetUserSPNs -request` —
 the issued ticket is AES (`0x12`), hashcat fails on the wordlist, and `AuditReport.ps1` shows the
-account AES-only with no weak-password finding. Evidence: `Screenshots/sim02-*`.
-
-## 7. Interview soundbite
-
-> "Kerberoasting works because any user can request a service ticket and the DC encrypts it with the
-> service account's key. The fix isn't blocking the request — it's making the key uncrackable: gMSA
-> or a 25+ char password, plus AES so there's no RC4 to roast. Detection-wise, an RC4 service ticket
-> for a user-SPN account in an AES domain is the signature."
+account AES-only with no weak-password finding.

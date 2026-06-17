@@ -59,8 +59,6 @@ MATCH (u:User {dontreqpreauth:true}) RETURN u.name
 Because `MGMT01` is where Tier 1 admins operate, compromising it yields Tier 1 admin creds → a short
 hop toward Tier 0. A single bad nesting collapses the Tier 2→Tier 1 boundary.
 
-> Capture `Screenshots/sim06-before-path.png` showing the red F1 path graph — this is the most
-> persuasive artifact in the whole portfolio.
 
 ## 4. Detection
 
@@ -87,15 +85,6 @@ Rule 100017 (level 10) - DET-0016 AD reconnaissance command on WKS01
    - F1 path query returns **no path** from `areed`/`jsmith` to Domain Admins.
    - `hasspn`/`dontreqpreauth` queries return the remediated accounts as safe (AES / preauth on).
    - `AdminTo` from workstation principals is now unique-per-host (LAPS).
-   - Capture `Screenshots/sim06-after-nopath.png`.
 
 The before/after pair *demonstrably* proves the controls work — not "I configured it," but "the
 attack graph shows the path is gone."
-
-## 6. Interview soundbite
-
-> "BloodHound turns AD into a graph and finds the shortest path to Domain Admin — and defenders
-> should run it first. In my lab the killer path was a helpdesk group nested into a server-admin
-> group: two clicks from Tier 2 to Tier 1. I fixed the nesting and LAPS'd the local admins, re-ran
-> the collection, and the path was gone. The before/after graph is how I *prove* a hardening change
-> actually reduced risk instead of just asserting it."

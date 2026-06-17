@@ -21,7 +21,7 @@ is a classic misconception; an OU + delegation model achieves that inside one do
 
 > **Why DFL/FFL 2016 on 2022 DCs?** There is no 2019 or 2022 functional level — Microsoft stopped
 > incrementing after 2016. Running 2022 DCs at the 2016 level is fully supported and expected.
-> Knowing this is a common interview "gotcha."
+> This is a common point of confusion.
 
 ### `.local` namespace — the deliberate trade-off
 
@@ -29,8 +29,8 @@ is a classic misconception; an OU + delegation model achieves that inside one do
 `.local`** because it collides with multicast DNS (mDNS / RFC 6762) and can break on macOS/Linux
 and modern resolvers, and because you can't get a public CA cert for it. The production-correct
 choice is a delegated subdomain of a domain you own — e.g. `corp.meridian.com`. This is documented
-here precisely because an interviewer will ask "why `.local`?" — the answer is *isolation for the
-lab, and I know the production alternative.*
+here precisely because `.local` is a common question — the rationale is *isolation for the
+lab, with a known production alternative.*
 
 ## 2. DNS design
 
@@ -56,7 +56,7 @@ Five Flexible Single Master Operation roles. In a two-DC domain, a common, defen
 | Infrastructure Master | Domain | `DC02` | Best practice to separate from a GC *in multi-domain*; single-domain it's benign — placed on DC02 to demonstrate awareness |
 
 Both DCs are **Global Catalog** servers (correct for single domain — IM/GC conflict is a
-multi-domain concern). Documented `netdom query fsmo` output belongs in `Screenshots/`.
+multi-domain concern). Validate with `netdom query fsmo`.
 
 ## 4. Sites & replication
 
@@ -119,4 +119,4 @@ makes the attack/detect/remediate loop credible. Each maps to a simulation and a
 - OU layout & GPO links → [`04-ou-hierarchy.md`](04-ou-hierarchy.md)
 - Group/RBAC strategy → [`05-rbac-model.md`](05-rbac-model.md)
 - Tiering & credential containment → [`06-tiered-admin-model.md`](06-tiered-admin-model.md)
-- Kerberos/NTLM deep dives (interview) → [`../Documentation/concepts-glossary.md`](../Documentation/concepts-glossary.md)
+- Kerberos/NTLM deep dives → [`../Documentation/concepts-glossary.md`](../Documentation/concepts-glossary.md)

@@ -5,7 +5,7 @@ selected events over WinRM to a **Windows Event Collector (WEC)**, where they la
 `ForwardedEvents` log. In this lab the WEC is **`MGMT01`**, and a Wazuh agent on `MGMT01` ships
 `ForwardedEvents` onward to the Wazuh manager on `SEC01`.
 
-## Why WEF (interview answer)
+## Why WEF
 
 - **Agentless** — no third-party software on endpoints; uses WinRM (built in) + Kerberos. Every
   Windows shop expects you to know it.

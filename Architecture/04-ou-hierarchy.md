@@ -90,7 +90,7 @@ GPOs are linked at the **narrowest** scope that achieves the intent. Detailed se
 - **Enforced** is used sparingly (e.g., `BL-Audit-Policy`) so a downstream block can't disable
   auditing.
 - LSDOU processing order (Local → Site → Domain → OU, child OU wins) is the model; link order and
-  Enforced/Block resolve conflicts. This is explained for interviews in
+  Enforced/Block resolve conflicts. This is explained in
   [`../Documentation/concepts-glossary.md`](../Documentation/concepts-glossary.md#group-policy-processing).
 
 ## Delegation (least privilege at the OU)

@@ -1,7 +1,6 @@
-# Concepts & Interview Deep-Dives
+# Concepts & Technical Reference
 
-Concise, accurate explanations of every technology in this lab — written the way I'd answer them in
-an interview. Each entry: **what it is → how it works → how I configured it here → security
+Concise, accurate explanations of every technology in this lab. Each entry: **what it is → how it works → how I configured it here → security
 implication.**
 
 **Jump to:** [Kerberos](#kerberos-authentication) · [NTLM](#ntlm-authentication) ·

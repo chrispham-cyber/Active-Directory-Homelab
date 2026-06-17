@@ -105,7 +105,7 @@ AFFECTED:
 
 ROOT CAUSE:         (weak pw / misconfig / missing control ...)
 SCOPE/BLAST RADIUS: 
-EVIDENCE:           (event IDs, Sysmon records, screenshots, exports)
+EVIDENCE:           (event IDs, Sysmon records, log exports)
 
 ACTIONS:
   Contained:        

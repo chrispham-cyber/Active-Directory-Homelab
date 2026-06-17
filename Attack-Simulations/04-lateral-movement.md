@@ -89,12 +89,4 @@ Rule 100009 (level 12) - DET-0009 Lateral movement: PsExec-style named pipe on F
 
 ### Verification
 After LAPS + tiering: the dumped local-admin hash fails on every other host (`nxc` → `STATUS_LOGON_FAILURE`),
-no Tier 0/1 creds are present on `WKS01` to steal, and any attempt still trips DET-0010. Evidence:
-`Screenshots/sim04-*`.
-
-## 6. Interview soundbite
-
-> "Lateral movement is usually credential reuse, not an exploit. Dump LSASS on one box, replay the
-> hash to the next. LAPS kills the shared-local-admin path by making every machine's password unique,
-> and tiering ensures there are no domain-admin creds sitting on a workstation to steal in the first
-> place. Detection-wise, LSASS handle access (Sysmon 10) and the PsExec named pipe are the giveaways."
+no Tier 0/1 creds are present on `WKS01` to steal, and any attempt still trips DET-0010.

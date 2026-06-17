@@ -1,10 +1,7 @@
-# Lab Build & Run Runbook (with Evidence Capture)
+# Lab Build & Run Runbook
 
-The hands-on, copy-paste guide to **launch, build, and run** the lab — and **capture the screenshots**
-that turn this repo from a blueprint into an evidenced portfolio. Follow it top to bottom; each phase
-ends with a ✅ validation and 📸 evidence to capture into [`../Screenshots/`](../Screenshots/README.md).
-
-> This is the executable, copy-paste companion to the build — follow it top to bottom.
+The hands-on, copy-paste guide to **launch, build, and run** the lab. Follow it top to bottom; each
+phase ends with a ✅ validation step.
 
 ---
 
@@ -53,7 +50,6 @@ instead of rebuilding.
 4. Keep `KALI01`'s east-west rule **disabled** until you run simulations.
 
 ✅ **Validate:** from a VLAN 30 test host you can reach `10.10.10.1` but *not* RDP to `10.10.10.10`.
-📸 `network-pfsense-rules.png` (the firewall rules table).
 
 ---
 
@@ -92,7 +88,6 @@ netdom query fsmo
 repadmin /replsummary        # expect 0 failures
 dcdiag /s:DC01               # expect all tests pass
 ```
-📸 `ad-forest-summary.png`, `fsmo-roles.png`, `replication-healthy.png`.
 
 ---
 
@@ -143,7 +138,6 @@ groups per [`../Architecture/05-rbac-model.md`](../Architecture/05-rbac-model.md
 Get-ADGroupMember DL-Finance-Share-RW          # shows GG-Finance-Users (AGDLP nesting)
 Get-ADUser svc-sql -Properties servicePrincipalName | select servicePrincipalName   # W1 SPN present
 ```
-📸 `ou-structure.png` (ADUC/ADAC tree), `users-count.png`, `agdlp-nesting.png`.
 
 ---
 
@@ -163,17 +157,17 @@ Get-ADUser svc-sql -Properties servicePrincipalName | select servicePrincipalNam
    ```
 4. Push policy to targets: `gpupdate /force` on each (or wait for refresh).
 
-✅ **Validate / 📸 (this is the "screenshots proving enforcement" the rubric wants):**
+✅ **Validate:**
 ```powershell
-Get-ADDefaultDomainPasswordPolicy            # 📸 gpo-password-policy.png
-auditpol /get /category:*                     # 📸 gpo-audit-policy.png  (run on a target)
-Get-MpPreference | select AttackSurfaceReductionRules_Ids   # 📸 gpo-defender-asr.png
-Get-SmbServerConfiguration | select RequireSecuritySignature,EnableSMB1Protocol  # 📸 gpo-smb-hardening.png
-Get-LapsADPassword -Identity WKS01 -AsPlainText            # 📸 laps-password.png
-gpresult /h C:\rsop.html                                   # 📸 gpo-rsop.png
-net localgroup administrators   # on WKS01 -> no Domain Users  # 📸 restricted-groups.png
+Get-ADDefaultDomainPasswordPolicy
+auditpol /get /category:*
+Get-MpPreference | select AttackSurfaceReductionRules_Ids
+Get-SmbServerConfiguration | select RequireSecuritySignature,EnableSMB1Protocol
+Get-LapsADPassword -Identity WKS01 -AsPlainText
+gpresult /h C:\rsop.html
+net localgroup administrators   # on WKS01 -> no Domain Users
 ```
-Also: try to RDP to WKS01 as a `t0-*` account → it should be **denied** (📸 `gpo-tier-logon-restrictions.png`).
+Also: try to RDP to WKS01 as a `t0-*` account → it should be **denied**.
 
 ---
 
@@ -186,7 +180,7 @@ Stage `sysmon64.exe` + `sysmon-config.xml` on `\\FS01\Software\Sysmon\`, then de
 ```powershell
 .\sysmon64.exe -accepteula -i \\FS01\Software\Sysmon\sysmon-config.xml
 ```
-✅ `Get-Service Sysmon64` running; events in `Microsoft-Windows-Sysmon/Operational`. 📸 `sysmon-running.png`.
+✅ `Get-Service Sysmon64` running; events in `Microsoft-Windows-Sysmon/Operational`.
 
 ### 6b. WEF collector (MGMT01)
 ```cmd
@@ -195,7 +189,7 @@ wecutil cs C:\homeLab\Monitoring\wef\corp-security-subscription.xml
 wecutil gr CORP-Security-Telemetry      :: per-source status
 ```
 Ensure clients get the `BL-WEF-Subscription` GPO + Network Service in **Event Log Readers** + WinRM on.
-✅ Events arriving: `Get-WinEvent -LogName ForwardedEvents -MaxEvents 20`. 📸 `wef-forwardedevents.png`.
+✅ Events arriving: `Get-WinEvent -LogName ForwardedEvents -MaxEvents 20`.
 
 ### 6c. Wazuh (SEC01, Ubuntu)
 ```bash
@@ -209,7 +203,7 @@ Enroll Windows agents (each host), merge the `localfile` blocks from
 msiexec /i wazuh-agent.msi /q WAZUH_MANAGER="10.10.40.40" WAZUH_AGENT_GROUP="windows"
 NET START Wazuh
 ```
-✅ `sudo /var/ossec/bin/agent_control -l` shows agents active. 📸 `wazuh-agents.png`, `wazuh-events-live.png`.
+✅ `sudo /var/ossec/bin/agent_control -l` shows agents active.
 
 ### 6d. Load detections
 ```bash
@@ -219,7 +213,7 @@ sudo systemctl restart wazuh-manager
 ```
 
 ✅ **Pipeline test:** type a wrong password 6× on WKS01 → see 4625 locally → in `ForwardedEvents` on
-MGMT01 → as an alert in Wazuh. 📸 `pipeline-test-alert.png`.
+MGMT01 → as an alert in Wazuh.
 
 ---
 
@@ -232,7 +226,7 @@ pipx install bloodhound-ce   # or use the apt bloodhound; bloodhound-python for 
 ```
 Run each simulation following its report; capture **the attack** and **the resulting Wazuh alert**:
 
-| Sim | Run (see report for full commands) | 📸 capture |
+| Sim | Run (see report for full commands) |
 |---|---|---|
 | [1 Spray](../Attack-Simulations/01-password-spraying.md) | `nxc smb 10.10.10.10 -u users.txt -p 'Password123!'` | `sim01-spray-attempt.png`, `sim01-det0002-alert.png` |
 | [2 Kerberoast](../Attack-Simulations/02-kerberoasting.md) | `impacket-GetUserSPNs ... -request` → `hashcat -m 13100` | `sim02-kerberoast-hashcat.png`, `sim02-det0005-alert.png` |
@@ -252,8 +246,8 @@ path is gone). That before/after pair is your single best artifact.
 
 ```powershell
 # From MGMT01
-.\PowerShell\HealthCheck.ps1     # -> Reports\HealthCheck-<date>.html   📸 healthcheck-report.png
-.\PowerShell\AuditReport.ps1     # -> Reports\SecurityAudit-<date>.html 📸 auditreport-report.png
+.\PowerShell\HealthCheck.ps1     # -> Reports\HealthCheck-<date>.html
+.\PowerShell\AuditReport.ps1     # -> Reports\SecurityAudit-<date>.html
 .\Automation\Register-ScheduledAudits.ps1 -RunAsUser 'CORP\svc-audit$'
 ```
 After remediation, `AuditReport.ps1` should show **0** Kerberoastable-weak / AS-REP / weak-password
@@ -261,32 +255,14 @@ findings — capture that as proof the fixes held.
 
 ---
 
-## 9. Capture-evidence method (do it as you go)
-
-**Don't leave screenshots for the end** — capture at each ✅ above; you can't screenshot a DC that's
-been torn down.
-
-- **Windows:** `Win + Shift + S` (Snipping Tool) → crop to the relevant pane → save to `Screenshots/`
-  with the **exact filename** from [`../Screenshots/README.md`](../Screenshots/README.md).
-- **Kali:** `flameshot gui` (or `gnome-screenshot`) for the attack terminals.
-- **Show causation in one frame** where possible: command + output together; timestamp visible for
-  attack↔alert correlation.
-- **Pair before/after** for every remediation (`-before` / `-after`).
-- It's a lab with fictional data — nothing to redact; just keep frames clean and readable.
-
-✅ **Done when:** every filename in the Screenshots index exists, and each attack report has its
-attack + alert images.
-
----
-
-## 10. Publish
+## 9. Publish
 
 ```bash
 # fill LICENSE <Your Name> and README contact first
 gh repo create AD-Enterprise-Homelab --public --source=. --remote=origin --push
 # or: git remote add origin <url> && git push -u origin main
 ```
-Confirm the README renders, the Mermaid diagrams display, and the Screenshots show. Share the link.
+Confirm the README renders and the Mermaid diagrams display. Share the link.
 
 ---
 

@@ -17,7 +17,7 @@ point for the rest of the `Architecture/` folder:
 headquarters (HQ-NYC). The lab is a representative *slice* of that enterprise: enough hosts and
 identities to exercise real enterprise patterns (tiering, AGDLP, WEF, SIEM) without 1,200 VMs.
 
-This framing matters in interviews: every design choice below is justified for a company of this
+Every design choice below is justified for a company of this
 size and risk profile (financial data = high-value target, regulatory pressure, insider risk).
 
 ## Logical architecture
@@ -61,7 +61,7 @@ The entire design exists to make that rule enforceable and observable.
 | **Two DCs** | DC redundancy is table-stakes in enterprise; lets me demonstrate replication health checks and survive one DC down. | One DC (rejected — unrealistic, no failover story). |
 | **Separate management server (`MGMT01`)** | Gives a clean Tier 1 admin host and the WEC role a home, and models a Privileged Access Workstation pattern. | Admin from DC console (rejected — encourages bad habits, no WEC home). |
 | **Wazuh over Splunk (primary)** | Free, open-source, full XDR feature set, runs on the Linux box I already operate; lets the whole lab stay free and reproducible. | Splunk (documented in parallel — better name recognition, license cost). |
-| **Sigma as detection source of truth** | Vendor-neutral, portable, the industry lingua franca for shareable detections; compiles to both Splunk and Wazuh. | Writing native Splunk/Wazuh only (rejected — not portable, weaker portfolio signal). |
+| **Sigma as detection source of truth** | Vendor-neutral, portable, the industry lingua franca for shareable detections; compiles to both Splunk and Wazuh. | Writing native Splunk/Wazuh only (rejected — not portable, less reusable). |
 | **Sysmon + WEF (not just agents)** | WEF is the Microsoft-native, agentless collection method every Windows shop expects you to know; pairing it with Wazuh shows both worlds. | Wazuh agent only (still used, but WEF demonstrates Windows-native skill). |
 | **Assumed-breach attacker** | Mirrors how real intrusions are detected (post-foothold), and keeps the focus on *detection*, not initial access. | External-only attacker (rejected — most identity attacks are post-access). |
 

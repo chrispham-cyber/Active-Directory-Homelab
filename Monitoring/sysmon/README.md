@@ -6,7 +6,7 @@ system service + driver that logs high-fidelity endpoint telemetry to
 and hashes**, network connections, image loads, LSASS access, named pipes, DNS, registry, and WMI.
 The native Windows Security log alone doesn't give you process lineage; Sysmon does.
 
-## Why Sysmon (interview answer)
+## Why Sysmon
 
 | Native Windows | Sysmon adds |
 |---|---|

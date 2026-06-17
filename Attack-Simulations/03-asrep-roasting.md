@@ -80,12 +80,4 @@ Rule 100006 (level 12) - DET-0006 AS-REP roasting: pre-auth-less TGT for jlegacy
 
 ### Verification
 After clearing the flag: `GetNPUsers` returns *no* roastable hash for `jlegacy`
-(`KDC_ERR_PREAUTH_REQUIRED`), `AuditReport.ps1` ASREPRoastable count = 0. Evidence:
-`Screenshots/sim03-*`.
-
-## 7. Interview soundbite
-
-> "AS-REP roasting is Kerberoasting's no-credential cousin — it only works on accounts with pre-auth
-> disabled, so the fix is mostly hygiene: don't disable pre-auth, and audit for it continuously. The
-> detection is a 4768 with PreAuthType 0, but the better control is that the audit report should
-> never show an account configured that way in the first place."
+(`KDC_ERR_PREAUTH_REQUIRED`), `AuditReport.ps1` ASREPRoastable count = 0.
